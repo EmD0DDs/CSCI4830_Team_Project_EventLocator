@@ -1,5 +1,5 @@
 from django import forms
-from .models import Event
+from .models import Event, Bookmark
 from datetime import date
 
 class EventForm(forms.ModelForm):

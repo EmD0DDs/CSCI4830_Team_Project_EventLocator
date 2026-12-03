@@ -2,19 +2,20 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, time, timedelta
 
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.db.models import Q
 from django.utils.dateparse import parse_date, parse_time
-
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from .APIcalls import Events
 from .forms import EventForm
-from .models import Event
+from .models import Bookmark, Event
 
 logger = logging.getLogger(__name__)
 
@@ -237,8 +238,43 @@ def public_events(request):
         except ValueError:
             pass
 
+    bookmarked_ids = set()
+    if request.user.is_authenticated:
+        bookmarked_ids = set(request.user.bookmarks.values_list("event_id", flat=True))
+
     return render(request, "view_events.html", {
         "events": events,
         "filters": filters,
         "categories": Event.CATEGORY_CHOICES,
+        "bookmarked_ids": bookmarked_ids,
     })
+
+
+@require_POST
+@login_required(login_url="login_signup")
+def toggle_bookmark(request, event_id):
+    event = get_object_or_404(Event, pk=event_id)
+    if event.visibility != "public":
+        raise Http404
+
+    bookmark, created = Bookmark.objects.get_or_create(user=request.user, event=event)
+    if created:
+        messages.success(request, "Event bookmarked.")
+    else:
+        bookmark.delete()
+        messages.success(request, "Bookmark removed.")
+
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+    return redirect("view_events")
+
+
+@login_required(login_url="login_signup")
+def bookmarks_view(request):
+    bookmarks = (
+        Bookmark.objects.filter(user=request.user)
+        .select_related("event")
+        .order_by("event__date", "event__time")
+    )
+    return render(request, "bookmarks.html", {"bookmarks": bookmarks})

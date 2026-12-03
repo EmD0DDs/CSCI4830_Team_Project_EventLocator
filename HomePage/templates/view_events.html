@@ -1,11 +1,19 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Home | EventLocator{% endblock %}
+{% block title %}Events | Event Locator{% endblock %}
 {% block content %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'HomePage/css/home.css' %}">
+
+{% if messages %}
+  <div class="container mt-3" aria-live="polite">
+    {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} mb-2" role="status">{{ message }}</div>
+    {% endfor %}
+  </div>
+{% endif %}
 
 <form method="get" class="filter-form">
   <input type="text" name="q" value="{{ filters.q }}" placeholder="Search name or description">
@@ -27,7 +35,7 @@
   <input type="number" name="max_price" min="0" step="1.0" value="{{ filters.max_price }}" placeholder="Max price">
 
   <button type="submit">Filter</button>
-  <<a href="{% url 'view_events' %}">Clear</a>
+  <a href="{% url 'view_events' %}">Clear</a>
 </form>
 
 <div class="event-list">
@@ -41,6 +49,17 @@
         {% if event.age_req %}<span class="tag">{{ event.age_req }}+</span>{% endif %}
       </p>
       <p>{{ event.description }}</p>
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'toggle_bookmark' event.pk %}" class="mt-2">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          {% if event.pk in bookmarked_ids %}
+            <button class="btn btn-sm btn-primary" type="submit" aria-pressed="true" aria-label="Remove bookmark for {{ event.name }}">★ Bookmarked</button>
+          {% else %}
+            <button class="btn btn-sm btn-outline-primary" type="submit" aria-pressed="false" aria-label="Bookmark {{ event.name }}">☆ Bookmark</button>
+          {% endif %}
+        </form>
+      {% endif %}
     </div>
   {% empty %}
     <p>No events found.</p>
@@ -83,4 +102,4 @@
     margin-right: 4px;
   }
 </style>
-{%endblock%}
+{% endblock %}

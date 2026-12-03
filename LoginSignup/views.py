@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth import login
-from .forms import UserSignupForm, UserLoginForm
-
+from .forms import UserSignupForm, UserLoginForm, ProfileForm
+from django.contrib.auth.decorators import login_required
 # Create your views here.
 
 def login_signup_view(request):
@@ -24,7 +24,20 @@ def login_signup_view(request):
 
 
 
-    return render(request, 'login_signup.html', {
+    return render(request, 'LoginSignup/login_signup.html', {
         'login':login_form,
         'signup':signup_form
     })
+
+@login_required(login_url='login_signup')
+def profile_view(request):
+
+    if request.method == "POST":
+        form = ProfileForm(request.POST, instance=request.user)
+        if form.is_valid():
+            form.save()
+            return redirect('profile')
+    else:
+        form = ProfileForm(instance=request.user)
+
+    return render(request, 'Profile/profile.html', {"form": form})

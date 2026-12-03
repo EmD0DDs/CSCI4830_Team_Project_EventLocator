@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Profile | Event Locator{% endblock %}
+
+{% block extra_css %}
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{% static 'LoginSignup/css/profile.css' %}" />
+{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+  <main class="profile-layout">
+    <aside class="account-nav">
+      <p class="account-nav-title">Account</p>
+      <a class="account-nav-link" href="{% url 'profile' %}" aria-current="page">
+        <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" width="20" height="20">
+          <path
+            d="M15 7.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5.75 19c.5-3 2.58-4.5 6.25-4.5s5.75 1.5 6.25 4.5"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.7"
+          />
+        </svg>
+        Profile
+      </a>
+      <a class="account-nav-link" href="{% url 'bookmarks' %}">
+        Bookmarks
+      </a>
+    </aside>
+
+    <section>
+      <div class="profile-heading">
+        <span class="accent-line" aria-hidden="true"></span>
+        <h1>Your profile</h1>
+      </div>
+      <p class="profile-description">
+        Manage your personal information and how others see you.
+      </p>
+
+      <form class="profile-card" method="post" action="{% url 'profile' %}">
+        {% csrf_token %}
+
+        <div class="card-heading">
+          <div class="profile-avatar" aria-hidden="true">
+            {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+          </div>
+          <div>
+            <h2>Profile details</h2>
+            <p>Keep your information up to date.</p>
+          </div>
+        </div>
+
+        {% if form.non_field_errors %}
+          <div class="form-errors" role="alert">
+            {{ form.non_field_errors }}
+          </div>
+        {% endif %}
+
+        <div class="form-grid">
+          <div class="form-field{% if form.first_name.errors %} has-error{% endif %}">
+            <label for="{{ form.first_name.id_for_label }}">First name</label>
+            {{ form.first_name }}
+            {{ form.first_name.errors }}
+          </div>
+
+          <div class="form-field{% if form.last_name.errors %} has-error{% endif %}">
+            <label for="{{ form.last_name.id_for_label }}">Last name</label>
+            {{ form.last_name }}
+            {{ form.last_name.errors }}
+          </div>
+
+          <div class="form-field{% if form.username.errors %} has-error{% endif %}">
+            <label for="{{ form.username.id_for_label }}">Username</label>
+            {{ form.username }}
+            {{ form.username.errors }}
+          </div>
+
+          <div class="form-field{% if form.email.errors %} has-error{% endif %}">
+            <label for="{{ form.email.id_for_label }}">Email address</label>
+            {{ form.email }}
+            {{ form.email.errors }}
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <a class="button button-secondary" href="{% url 'home' %}">Cancel</a>
+          <button class="button button-primary" type="submit">Save changes</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</div>
+{% endblock %}

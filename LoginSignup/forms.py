@@ -43,3 +43,22 @@ class UserLoginForm(AuthenticationForm):
             field.label=''
         self.fields['username'].widget.attrs.update({'class': 'form-control', 'placeholder': 'Enter your username'})
         self.fields['password'].widget.attrs.update({'class': "form-control", 'placeholder': 'Enter your password'})
+
+class ProfileForm(ModelForm):
+    class Meta:
+        model = User
+        fields = ['first_name', 'last_name', 'username', 'email']
+        widgets ={
+            'first_name': TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter your first name'}),
+            'last_name': TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter your last name'}),
+            'username': TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter your username'}),
+            'email': EmailInput(attrs={'class': 'form-control', 'placeholder': 'Enter your email'}),
+            }
+                
+        labels = {
+            'first_name': _("First Name"), 
+            'last_name': _("Last Name"), 
+            'username': _("Username"), 
+            'email': _("Email"),
+        }
+

@@ -1,3 +1,4 @@
+from datetime import date, time
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -5,6 +6,7 @@ from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
+from HomePage.models import Bookmark, Event
 from HomePage.views import GROUP_CATEGORIES
 
 SAMPLE_EVENTS = [
@@ -210,3 +212,128 @@ class HomePageEventsTests(TestCase):
         self.client.logout()
         response = self.client.get(reverse("home"))
         self.assertEqual(response.status_code, 302)
+
+
+class BookmarkFeatureTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.user_a = user_model.objects.create_user(
+            username="bookmark_a",
+            email="bookmark_a@example.com",
+            password="pass12345!",
+        )
+        self.user_b = user_model.objects.create_user(
+            username="bookmark_b",
+            email="bookmark_b@example.com",
+            password="pass12345!",
+        )
+        self.event = self.create_event("Public event", self.user_a)
+
+    def create_event(self, name, host, visibility="public"):
+        return Event.objects.create(
+            name=name,
+            host=host,
+            date=date(2027, 1, 15),
+            time=time(18, 30),
+            location="Omaha, NE",
+            age_req=0,
+            description="A test event",
+            price=0,
+            category="Music",
+            visibility=visibility,
+        )
+
+    def test_anonymous_post_redirects_to_login_without_creating_bookmark(self):
+        response = self.client.post(reverse("toggle_bookmark", args=[self.event.pk]))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login_signup"), response.url)
+        self.assertFalse(Bookmark.objects.exists())
+
+    def test_get_to_toggle_returns_405_without_changing_data(self):
+        response = self.client.get(reverse("toggle_bookmark", args=[self.event.pk]))
+
+        self.assertEqual(response.status_code, 405)
+        self.assertFalse(Bookmark.objects.exists())
+
+    def test_authenticated_post_creates_one_bookmark_and_redirects(self):
+        self.client.force_login(self.user_a)
+
+        response = self.client.post(
+            reverse("toggle_bookmark", args=[self.event.pk]),
+            {"next": reverse("view_events")},
+        )
+
+        self.assertRedirects(response, reverse("view_events"))
+        self.assertEqual(Bookmark.objects.filter(user=self.user_a, event=self.event).count(), 1)
+
+    def test_second_post_removes_existing_bookmark(self):
+        self.client.force_login(self.user_a)
+        url = reverse("toggle_bookmark", args=[self.event.pk])
+
+        self.client.post(url, {"next": reverse("view_events")})
+        response = self.client.post(url, {"next": reverse("bookmarks")})
+
+        self.assertRedirects(response, reverse("bookmarks"))
+        self.assertFalse(Bookmark.objects.filter(user=self.user_a, event=self.event).exists())
+
+    def test_nonexistent_and_private_events_return_404(self):
+        self.client.force_login(self.user_a)
+        private_event = self.create_event("Private event", self.user_a, visibility="private")
+
+        missing_response = self.client.post(reverse("toggle_bookmark", args=[self.event.pk + 100]))
+        private_response = self.client.post(reverse("toggle_bookmark", args=[private_event.pk]))
+
+        self.assertEqual(missing_response.status_code, 404)
+        self.assertEqual(private_response.status_code, 404)
+        self.assertFalse(Bookmark.objects.exists())
+
+    def test_unsafe_next_redirects_to_view_events(self):
+        self.client.force_login(self.user_a)
+
+        response = self.client.post(
+            reverse("toggle_bookmark", args=[self.event.pk]),
+            {"next": "https://evil.com"},
+        )
+
+        self.assertRedirects(response, reverse("view_events"))
+
+    def test_bookmarks_page_is_user_scoped_and_shows_empty_message(self):
+        self.client.force_login(self.user_a)
+
+        empty_response = self.client.get(reverse("bookmarks"))
+        self.assertContains(empty_response, "You have no bookmarks yet.")
+
+        other_event = self.create_event("Other user's event", self.user_b)
+        Bookmark.objects.create(user=self.user_a, event=self.event)
+        Bookmark.objects.create(user=self.user_b, event=other_event)
+
+        response = self.client.get(reverse("bookmarks"))
+
+        self.assertContains(response, "Public event")
+        self.assertNotContains(response, "Other user&#x27;s event")
+
+    def test_anonymous_bookmarks_page_redirects_to_login(self):
+        response = self.client.get(reverse("bookmarks"))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login_signup"), response.url)
+
+    def test_view_events_renders_bookmarked_and_unbookmarked_states(self):
+        self.client.force_login(self.user_a)
+        unbookmarked_event = self.create_event("Unbookmarked event", self.user_a)
+        Bookmark.objects.create(user=self.user_a, event=self.event)
+
+        response = self.client.get(reverse("view_events"))
+
+        self.assertContains(response, "★ Bookmarked")
+        self.assertContains(response, "☆ Bookmark")
+        self.assertContains(response, f'aria-label="Remove bookmark for {self.event.name}"')
+        self.assertContains(response, f'aria-label="Bookmark {unbookmarked_event.name}"')
+
+    def test_anonymous_view_events_hides_bookmark_button(self):
+        response = self.client.get(reverse("view_events"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.event.name)
+        self.assertNotContains(response, "☆ Bookmark")
