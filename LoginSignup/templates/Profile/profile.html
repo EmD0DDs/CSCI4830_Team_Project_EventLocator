@@ -30,6 +30,9 @@
         </svg>
         Profile
       </a>
+      <a class="account-nav-link" href="{% url 'bookmarks' %}">
+        Bookmarks
+      </a>
     </aside>
 
     <section>
@@ -87,7 +90,7 @@
         </div>
 
         <div class="form-actions">
-          <a class="button button-secondary" href="{% url 'profile' %}">Cancel</a>
+          <a class="button button-secondary" href="{% url 'home' %}">Cancel</a>
           <button class="button button-primary" type="submit">Save changes</button>
         </div>
       </form>
