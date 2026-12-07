@@ -6,22 +6,17 @@
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'LoginSignup/css/profile.css' %}">
   <link rel="stylesheet" href="{% static 'HomePage/css/home.css' %}">
+  <link rel="stylesheet" href="{% static 'HomePage/css/event_details.css' %}">
 {% endblock %}
 
 {% block content %}
 <div class="profile-page">
-  <main class="profile-layout">
-    <aside class="account-nav">
-      <p class="account-nav-title">Account</p>
-      <a class="account-nav-link" href="{% url 'profile' %}">Profile</a>
-      <a class="account-nav-link" href="{% url 'bookmarks' %}" aria-current="page">Bookmarks</a>
-    </aside>
-
+  <main class="profile-layout bookmarks-layout">
     <section>
       {% if messages %}
         <div class="mb-3" aria-live="polite">
           {% for message in messages %}
-            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} mb-2" role="status">{{ message }}</div>
+            {% if message.message == "Event bookmarked." or message.message == "Bookmark removed." %}{% else %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} mb-2" role="status">{{ message }}</div>{% endif %}
           {% endfor %}
         </div>
       {% endif %}
@@ -32,34 +27,20 @@
       </div>
       <p class="profile-description">Events you have saved for later.</p>
 
-      <div class="event-list">
-        {% for bookmark in bookmarks %}
-          <article class="event-card">
-            <div class="event-details">
-              <h3>{{ bookmark.event.name }}</h3>
-              <p>{{ bookmark.event.date|date:"M j, Y" }} at {{ bookmark.event.time|time:"g:i A" }} · {{ bookmark.event.location }}</p>
-              <p>
-                <span class="category-label">{{ bookmark.event.category }}</span>
-                <span class="category-label">
-                  {% if bookmark.event.price == 0 %}Free{% else %}${{ bookmark.event.price|floatformat:2 }}{% endif %}
-                </span>
-                {% if bookmark.event.age_req > 0 %}
-                  <span class="category-label">{{ bookmark.event.age_req }}+</span>
-                {% endif %}
-              </p>
-              <form method="post" action="{% url 'toggle_bookmark' bookmark.event.pk %}">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{% url 'bookmarks' %}">
-                <button class="btn btn-sm btn-outline-primary" type="submit">Remove</button>
-              </form>
+      <div class="home-page bookmark-cards">
+        <div class="event-list">
+          {% for event in events %}
+            {% include 'home-event-card.html' with dialog_prefix='saved-details-' bookmark_page=True %}
+          {% empty %}
+            <div class="bookmarks-empty profile-card">
+              <p>You have no bookmarks yet.</p>
+              <a class="button button-primary" href="{% url 'view_events' %}">Browse events</a>
             </div>
-          </article>
-        {% empty %}
-          <p>You have no bookmarks yet.</p>
-          <a class="btn btn-sm btn-outline-primary" href="{% url 'view_events' %}">Browse events</a>
-        {% endfor %}
+          {% endfor %}
+        </div>
       </div>
     </section>
   </main>
 </div>
+<script src="{% static 'HomePage/js/event_details.js' %}" defer></script>
 {% endblock %}

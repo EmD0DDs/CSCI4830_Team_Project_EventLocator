@@ -1,0 +1,22 @@
+<dialog id="{{ dialog_id }}" class="event-details-dialog" aria-labelledby="{{ dialog_id }}-title">
+  <div class="event-details-dialog-inner">
+    <form method="dialog" class="event-details-close-form">
+      <button type="submit" class="event-details-close" aria-label="Close event details">&times;</button>
+    </form>
+    <p class="event-details-category">{{ category|default:"N/A" }}</p>
+    <h2 id="{{ dialog_id }}-title">{{ title }}</h2>
+    {% if sample %}<p class="event-details-sample">Sample event. Live details are unavailable.</p>{% endif %}
+    <dl class="event-details-fields">
+      <div><dt>Date</dt><dd>{{ event_date|default:"N/A" }}</dd></div>
+      <div><dt>Time</dt><dd>{% if time_known %}{{ event_time|default:"N/A" }}{% else %}N/A{% endif %}</dd></div>
+      <div><dt>Location</dt><dd>{{ location|default:"N/A" }}</dd></div>
+      <div><dt>Category</dt><dd>{{ category|default:"N/A" }}</dd></div>
+      <div><dt>Minimum age</dt><dd>{% if local_event %}{% if age == 0 %}All ages{% elif age %}{{ age }}+{% else %}N/A{% endif %}{% else %}N/A{% endif %}</dd></div>
+      <div><dt>Price</dt><dd>{% if local_event %}{% if price == 0 %}Free{% elif price %}${{ price|floatformat:2 }}{% else %}N/A{% endif %}{% else %}N/A{% endif %}</dd></div>
+      {% if local_event %}<div><dt>Hosted by</dt><dd>{{ host|default:"N/A" }}</dd></div>{% endif %}
+    </dl>
+    <h3>About this event</h3>
+    <p class="event-details-description">{{ description|default:"N/A" }}</p>
+    <form method="dialog" class="event-details-done-form"><button type="submit" class="event-details-done">Close</button></form>
+  </div>
+</dialog>

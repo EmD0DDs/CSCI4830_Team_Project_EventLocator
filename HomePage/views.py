@@ -4,6 +4,8 @@ from datetime import datetime, time, timedelta
 
 from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib import messages
+from django.contrib.staticfiles import finders
+from django.utils.text import slugify
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.http import Http404, HttpResponse
@@ -113,7 +115,8 @@ def _to_card(event, index_in_group):
         attendance = None
     return {
         "title": event.get("Title"),
-        "place": event.get("Venue") or address or "Omaha, NE",
+        "description": event.get("Description") if event.get("Description") not in (None, "Not Available") else "",
+        "place": event.get("Venue") or address or "N/A",
         "attendance": f"{attendance:,}" if attendance else None,
         "start": start,
         # All-day events start at midnight; show only the date for those
@@ -158,17 +161,67 @@ def upcoming_events(lat, lon):
     return cards
 
 # Create your views here.
+def _local_event_image(event, fallback):
+    name = slugify(event.name)
+    if name:
+        for extension in ("jpg", "jpeg", "png", "webp"):
+            path = f"HomePage/images/events/{name}.{extension}"
+            if finders.find(path):
+                return path
+    return fallback
+
+
+def _database_event_card(event, is_bookmarked=False):
+    images, label_class = CATEGORY_STYLE.get(event.category, CATEGORY_STYLE["Others"])
+    return {
+        "event_id": event.pk,
+        "title": event.name,
+        "place": event.location,
+        "description": event.description,
+        "price": event.price,
+        "age_req": event.age_req,
+        "host_name": event.host.first_name or event.host.username,
+        "start": datetime.combine(event.date, event.time),
+        "show_time": True,
+        "category": event.category,
+        "image": _local_event_image(event, images[0]),
+        "label_class": label_class,
+        "is_bookmarked": is_bookmarked,
+    }
+
+
 @login_required(login_url='login_signup')
 def home_page(request):
     lat, lon = _coordinates(request)
-    events = upcoming_events(lat, lon)
-    is_demo = not events
+    api_events = upcoming_events(lat, lon)
+    bookmarked_ids = set(request.user.bookmarks.values_list("event_id", flat=True))
+    events = Event.objects.filter(
+        visibility="public", date__gte=timezone.localdate()
+    ).select_related("host").order_by("date", "time", "pk")
+    saved_cards, community_cards = [], []
+    for event in events:
+        card = _database_event_card(event, event.pk in bookmarked_ids)
+        (saved_cards if card["is_bookmarked"] else community_cards).append(card)
+    def card_date(card):
+        start = card.get("start")
+        return (start is None, start.replace(tzinfo=None) if start else datetime.max)
+
+    cards = sorted(saved_cards, key=card_date) + sorted(community_cards + api_events, key=card_date)
+    is_demo = not cards
     if is_demo:
-        events = demo_events()
-    return render(request, 'home.html', {"events": events, "is_demo": is_demo})
-  
-    
-    
+        cards = demo_events()
+    cards = [dict(card) for card in cards[:6]]
+    used_images = set()
+    for card in cards:
+        image = card.get("image")
+        if image and image in used_images:
+            alternatives = CATEGORY_STYLE.get(card["category"], CATEGORY_STYLE["Others"])[0]
+            image = next((path for path in alternatives if path not in used_images), None)
+            card["image"] = image
+        if image:
+            used_images.add(image)
+    return render(request, "home.html", {"events": cards, "is_demo": is_demo})
+
 
 @login_required(login_url='login_signup')
 def host_event(request):
@@ -203,7 +256,7 @@ def public_events(request):
         "max_price": request.GET.get("max_price", "").strip(),
     }
 
-    events = Event.objects.filter(visibility="public").order_by("date", "time")
+    events = Event.objects.filter(visibility="public").select_related("host").order_by("date", "time")
 
     if filters["q"]:
         events = events.filter(
@@ -273,8 +326,18 @@ def toggle_bookmark(request, event_id):
 @login_required(login_url="login_signup")
 def bookmarks_view(request):
     bookmarks = (
-        Bookmark.objects.filter(user=request.user)
-        .select_related("event")
+        Bookmark.objects.filter(user=request.user, event__visibility="public")
+        .select_related("event", "event__host")
         .order_by("event__date", "event__time")
     )
-    return render(request, "bookmarks.html", {"bookmarks": bookmarks})
+    cards = [_database_event_card(bookmark.event, True) for bookmark in bookmarks]
+    return render(request, "bookmarks.html", {"bookmarks": bookmarks, "events": cards})
+
+def event_detail(request, event_id):
+    event = get_object_or_404(Event, pk=event_id, visibility="public")
+    is_bookmarked = request.user.is_authenticated and Bookmark.objects.filter(
+        user=request.user, event=event
+    ).exists()
+    return render(request, "event_detail.html", {
+        "event": event, "is_bookmarked": is_bookmarked,
+    })
