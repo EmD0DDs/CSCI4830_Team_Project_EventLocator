@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}My Events | Event Locator{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'HomePage/css/view_events.css' %}">
+{% endblock %}
+{% block content %}
+<main class="events-page">
+  {% if messages %}
+  <div class="events-notices" aria-live="polite">
+    {% for message in messages %}
+    <p role="status">{{ message }}</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <header class="events-heading">
+    <h1>My events</h1>
+  </header>
+  <section class="events-grid" aria-label="Events you have hosted">
+    {% for event in events %}
+    <article class="events-card">
+      <div class="events-card-body">
+        <h3><a href="{% url 'event_detail' event.pk %}">{{ event.name }}</a></h3>
+        <p class="events-card-meta">{{ event.date|date:"M j, Y" }} at {{ event.time|time:"g:i A" }}</p>
+        <p class="events-card-meta">{{ event.location }}</p>
+        <div class="events-tags">
+          <span class="events-tag">{% if event.visibility == "public" %}Public{% else %}Private{% endif %}</span>
+          <span class="events-tag">{% if event.validation %}Verified{% else %}Pending verification{% endif %}</span>
+        </div>
+      </div>
+      <footer class="events-card-footer">
+        <a class="events-button events-button-secondary" href="{% url 'edit_event' event.pk %}">Edit</a>
+        <a class="events-button events-button-secondary" href="{% url 'delete_event' event.pk %}">Delete</a>
+      </footer>
+    </article>
+    {% empty %}
+    <div class="events-empty">
+      <h3>You haven't hosted any events yet.</h3>
+      <a class="events-button events-button-primary" href="{% url 'host_event' %}">Host an event</a>
+    </div>
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}

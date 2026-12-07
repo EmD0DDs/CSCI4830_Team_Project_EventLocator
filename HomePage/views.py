@@ -333,11 +333,51 @@ def bookmarks_view(request):
     cards = [_database_event_card(bookmark.event, True) for bookmark in bookmarks]
     return render(request, "bookmarks.html", {"bookmarks": bookmarks, "events": cards})
 
+
+@login_required(login_url="login_signup")
+def edit_event(request, event_id):
+    event = get_object_or_404(Event, pk=event_id, host=request.user)
+    if request.method == "POST":
+        form = EventForm(request.POST, instance=event)
+        if form.is_valid():
+            event = form.save(commit=False)
+            event.validation = False
+            event.save()
+            messages.success(request, "Event updated. It will be reviewed again before it is verified.")
+            return redirect("event_detail", event_id=event.pk)
+    else:
+        form = EventForm(instance=event)
+    return render(request, "host_event.html", {
+        "form": form,
+        "editing": True,
+        "event": event,
+    })
+
+
+@login_required(login_url="login_signup")
+def delete_event(request, event_id):
+    event = get_object_or_404(Event, pk=event_id, host=request.user)
+    if request.method == "POST":
+        event.delete()
+        messages.success(request, "Event deleted.")
+        return redirect("my_events")
+    return render(request, "event_confirm_delete.html", {"event": event})
+
+
+@login_required(login_url="login_signup")
+def my_events(request):
+    events = Event.objects.filter(host=request.user).order_by("date", "time")
+    return render(request, "my_events.html", {"events": events})
+
+
 def event_detail(request, event_id):
-    event = get_object_or_404(Event, pk=event_id, visibility="public")
+    event = get_object_or_404(Event, pk=event_id)
+    is_host = request.user.is_authenticated and event.host_id == request.user.pk
+    if event.visibility != "public" and not is_host:
+        raise Http404
     is_bookmarked = request.user.is_authenticated and Bookmark.objects.filter(
         user=request.user, event=event
     ).exists()
     return render(request, "event_detail.html", {
-        "event": event, "is_bookmarked": is_bookmarked,
+        "event": event, "is_bookmarked": is_bookmarked, "is_host": is_host,
     })

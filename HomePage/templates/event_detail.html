@@ -21,7 +21,17 @@
       </div>
       <h2>About this event</h2>
       <p class="events-detail-description">{{ event.description }}</p>
-      {% if user.is_authenticated %}
+      {% if is_host %}
+      <p class="events-detail-meta">
+        {% if event.validation %}Verified{% else %}Pending verification{% endif %}
+        &middot; Visibility: {% if event.visibility == "public" %}Public{% else %}Private{% endif %}
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="events-button events-button-secondary" href="{% url 'edit_event' event.pk %}">Edit event</a>
+        <a class="events-button events-button-secondary" href="{% url 'delete_event' event.pk %}">Delete event</a>
+      </div>
+      {% endif %}
+      {% if user.is_authenticated and event.visibility == "public" %}
       <form method="post" action="{% url 'toggle_bookmark' event.pk %}">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.path }}">
