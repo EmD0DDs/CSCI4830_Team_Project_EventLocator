@@ -140,21 +140,54 @@
   }
 
   let selectedCategory = null;
+  let page = 0;
+  const pageSize = 3;
+  const pagination = document.getElementById('upcoming-pagination');
+  const dots = document.getElementById('upcoming-dots');
+  const prev = document.getElementById('upcoming-prev');
+  const next = document.getElementById('upcoming-next');
+  const allEvents = document.getElementById('upcoming-all-events');
+  const status = document.getElementById('upcoming-page-status');
+
+  function renderEventPage() {
+    const matches = eventCards.filter(card => !selectedCategory || card.dataset.category === selectedCategory);
+    const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
+    page = Math.max(0, Math.min(page, pageCount - 1));
+    const visible = new Set(matches.slice(page * pageSize, (page + 1) * pageSize));
+    eventCards.forEach(card => { card.hidden = !visible.has(card); });
+    if (pagination) pagination.hidden = pageCount <= 1;
+    if (prev) prev.disabled = page === 0;
+    if (next) next.disabled = page >= pageCount - 1;
+    if (allEvents) allEvents.hidden = page < pageCount - 1;
+    if (status) status.textContent = `Page ${page + 1} of ${pageCount}`;
+    if (dots) {
+      dots.replaceChildren();
+      for (let index = 0; index < pageCount; index++) {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'upcoming-dot';
+        dot.setAttribute('aria-label', `Show event page ${index + 1}`);
+        dot.setAttribute('aria-current', index === page ? 'true' : 'false');
+        dot.addEventListener('click', () => { page = index; renderEventPage(); dots.children[index]?.focus(); });
+        dots.appendChild(dot);
+      }
+    }
+    if (filterMessage) {
+      filterMessage.hidden = matches.length > 0;
+      filterMessage.textContent = selectedCategory ? `No upcoming ${selectedCategory.toLowerCase()} events in this preview. View all events for more.` : 'No upcoming events.';
+    }
+  }
+
+  if (prev) prev.addEventListener('click', () => { page--; renderEventPage(); });
+  if (next) next.addEventListener('click', () => { page++; renderEventPage(); });
   categoryButtons.forEach(button => {
     button.setAttribute('aria-pressed', 'false');
     button.addEventListener('click', () => {
       selectedCategory = selectedCategory === button.dataset.category ? null : button.dataset.category;
+      page = 0;
       categoryButtons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.category === selectedCategory)));
-      let visibleCount = 0;
-      eventCards.forEach(card => {
-        const showCard = !selectedCategory || card.dataset.category === selectedCategory;
-        card.hidden = !showCard;
-        if (showCard) visibleCount++;
-      });
-      if (filterMessage) {
-        filterMessage.hidden = visibleCount > 0;
-        filterMessage.textContent = selectedCategory ? `No upcoming ${selectedCategory.toLowerCase()} events found nearby.` : '';
-      }
+      renderEventPage();
     });
   });
+  renderEventPage();
 })();

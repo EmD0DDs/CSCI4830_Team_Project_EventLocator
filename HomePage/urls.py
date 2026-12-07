@@ -3,6 +3,7 @@ from . import views
 
 
 urlpatterns = [
+    path('events/<int:event_id>/', views.event_detail, name='event_detail'),
     path('host-event/', views.host_event, name='host_event'),
     path('', views.home_page, name='home'),
     path('view-events/', views.public_events, name='view_events'),

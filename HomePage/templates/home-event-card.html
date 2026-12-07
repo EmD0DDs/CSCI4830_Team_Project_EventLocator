@@ -1,0 +1,34 @@
+{% load static %}
+      <article class="event-card" data-category="{{ event.category }}" aria-label="{{ event.title }}">
+        <div class="event-image">
+          {% if event.image %}<img src="{% static event.image %}" alt="{{ event.alt|default:'' }}">{% endif %}
+          {% if event.start %}<span class="event-date">{{ event.start|date:"M j" }}</span>{% endif %}
+          {% if event.event_id and not bookmark_page %}
+          <form method="post" action="{% url 'toggle_bookmark' event.event_id %}" class="home-bookmark-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}#upcoming-title">
+            <button class="bookmark-icon{% if event.is_bookmarked %} is-bookmarked{% endif %}" type="submit" aria-pressed="{% if event.is_bookmarked %}true{% else %}false{% endif %}" aria-label="{% if event.is_bookmarked %}Remove bookmark for{% else %}Bookmark{% endif %} {{ event.title }}" title="{% if event.is_bookmarked %}Remove bookmark{% else %}Bookmark{% endif %}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
+            </button>
+          </form>
+          {% endif %}
+        </div>
+        <div class="event-details">
+          <h3>{{ event.title }}</h3>
+          <p>{{ event.place }}</p>
+          {% if event.show_time %}<p>{{ event.start|date:"M j, Y · g:i A" }}</p>{% elif event.start %}<p>{{ event.start|date:"M j, Y" }}</p>{% endif %}
+          {% if event.attendance %}<p>Expected attendance: {{ event.attendance }}</p>{% endif %}
+          <span class="category-label {{ event.label_class }}">{{ event.category }}</span>
+          {% if event.event_id %}<a class="event-details-trigger" href="{% url 'event_detail' event.event_id %}" data-event-dialog="{{ dialog_prefix }}{{ forloop.counter }}">View details</a>{% else %}<button class="event-details-trigger" type="button" data-event-dialog="{{ dialog_prefix }}{{ forloop.counter }}">View details</button>{% endif %}
+          {% if bookmark_page %}
+          <form method="post" action="{% url 'toggle_bookmark' event.event_id %}" class="saved-event-remove">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'bookmarks' %}">
+            <button type="submit" class="button button-secondary">Remove from bookmarks</button>
+          </form>
+          {% endif %}
+        </div>
+        {% with dialog_id=forloop.counter|stringformat:"s" %}
+          {% include 'event_details_dialog.html' with dialog_id=dialog_prefix|add:dialog_id title=event.title category=event.category event_date=event.start|date:"M j, Y" event_time=event.start|time:"g:i A" time_known=event.show_time location=event.place description=event.description price=event.price age=event.age_req local_event=event.event_id host=event.host_name sample=is_demo %}
+        {% endwith %}
+      </article>

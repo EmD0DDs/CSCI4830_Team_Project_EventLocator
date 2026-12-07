@@ -166,12 +166,13 @@ class HomePageEventsTests(TestCase):
         concert = {"Title": "Late Concert", "Category": "concerts", "Venue": "Slowdown",
                    "Start_Time": "2026-11-11T20:00:00", "Location": ""}
         MockEvents.return_value.get_event.side_effect = fake_api(community + [concert])
+        from HomePage.views import upcoming_events, OMAHA_LAT, OMAHA_LON
+        cards = upcoming_events(OMAHA_LAT, OMAHA_LON)
+        self.assertEqual(sum(card["category"] == "Music" for card in cards), 1)
+        self.assertEqual(sum(card["category"] == "Others" for card in cards), 3)
+        self.assertIn("Late Concert", [card["title"] for card in cards])
         response = self.client.get(reverse("home"))
-
-        self.assertContains(response, "Late Concert")
-        self.assertContains(response, 'class="event-card" data-category="Music"', count=1)
-        # Only a few cards per category
-        self.assertContains(response, 'class="event-card" data-category="Others"', count=3)
+        self.assertEqual(len(response.context["events"]), min(6, len(cards)))
 
     @patch("HomePage.views.Events")
     def test_each_category_asks_for_only_a_few_events(self, MockEvents):

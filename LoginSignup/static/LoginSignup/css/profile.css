@@ -89,8 +89,9 @@ body {
 
 .profile-layout {
   display: grid;
-  grid-template-columns: 196px minmax(0, 760px);
-  gap: 5%;
+  grid-template-columns: minmax(0, 900px);
+  justify-content: center;
+  gap: 0;
   padding-top: 36px;
 }
 
@@ -357,3 +358,8 @@ body {
     padding-inline: 20px;
   }
 }
+
+.profile-page .bookmarks-empty {grid-column:1/-1;text-align:center;padding:28px 18px;}
+.profile-page .bookmarks-empty p {margin:0 0 14px;color:#4e5964;}
+.profile-page .event-list {row-gap:18px;}
+.profile-page .event-details form {margin-top:12px;}

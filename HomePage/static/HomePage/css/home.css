@@ -79,3 +79,44 @@
 /* Keep the page at design scale on large desktop displays; never stretch the panorama to 1500+ px. */
 @media (min-width:781px) and (max-width:1200px) {.home-page {padding-inline:20px;}}
 @media (max-width:780px) {.banner-slide {background-position:center;}}
+
+.home-page .event-list {row-gap:18px;}
+.home-page .event-card[hidden] {display:none;}
+.home-page .home-bookmark-form {margin:0;}
+.home-page button.bookmark-icon {
+  width:36px;height:36px;border:1px solid rgba(255,255,255,.55);
+  color:#fff;cursor:pointer;padding:7px;
+}
+.home-page .bookmark-icon svg {width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;}
+.home-page .bookmark-icon.is-bookmarked {background:#bdf1f3;color:#075a61;border-color:#bdf1f3;}
+.home-page .bookmark-icon.is-bookmarked svg {fill:currentColor;}
+.home-page .bookmark-icon:focus-visible {outline:2px solid #16c8ca;outline-offset:2px;}
+
+.home-page .event-card {position:relative;}
+.home-page .home-event-link, .profile-page .event-title-link {color:inherit;text-decoration:none;}
+.home-page .home-event-link::after {content:"";position:absolute;inset:0;z-index:1;border-radius:9px;}
+.home-page .home-event-link:hover, .profile-page .event-title-link:hover {color:#08777d;text-decoration:underline;}
+.home-page .home-event-link:focus-visible::after {outline:2px solid #008e9a;outline-offset:2px;}
+.home-page button.bookmark-icon {z-index:2;}
+.home-page .external-event-details {margin-top:8px;font-size:12px;color:#4e5964;}
+.home-page .external-event-details summary {color:#08777d;cursor:pointer;font-weight:700;}
+.home-page .external-event-details p {margin-top:6px;}
+
+.home-page .home-all-events {display:flex;justify-content:flex-end;margin-top:20px;}
+.home-page .home-all-events a {display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 18px;border-radius:8px;background:#16c8ca;color:#071819;font:700 13px/1.2 Inter,Arial,sans-serif;text-decoration:none;}
+.home-page .home-all-events a:hover {background:#22d4d6;}
+.home-page .home-all-events a:focus-visible {outline:2px solid #008e9a;outline-offset:3px;}
+
+.home-page .upcoming-pagination {display:flex;justify-content:center;align-items:center;gap:14px;margin-top:20px;}
+.home-page .upcoming-pagination[hidden], .home-page .home-all-events[hidden] {display:none;}
+.home-page .upcoming-arrow {width:38px;height:38px;border:1px solid #d7e0e4;border-radius:8px;background:#fff;color:#08777d;font-size:25px;line-height:1;cursor:pointer;}
+.home-page .upcoming-arrow:disabled {opacity:.35;cursor:default;}
+.home-page .upcoming-dots {display:flex;align-items:center;gap:5px;}
+.home-page .upcoming-dot {width:28px;height:32px;display:grid;place-items:center;border:0;background:transparent;cursor:pointer;padding:0;}
+.home-page .upcoming-dot::before {content:"";width:9px;height:9px;border-radius:50%;background:#ccd8dc;}
+.home-page .upcoming-dot[aria-current="true"]::before {background:#079da2;}
+.home-page .upcoming-arrow:focus-visible,.home-page .upcoming-dot:focus-visible {outline:2px solid #008e9a;outline-offset:2px;}
+.profile-page .bookmarks-layout {grid-template-columns:minmax(0,1fr);}
+.profile-page .bookmark-cards.home-page {padding:0;margin:0;max-width:none;min-height:0;background:transparent;}
+.profile-page .bookmark-cards .saved-event-remove {margin-top:10px;}
+.profile-page .bookmark-cards .saved-event-remove .button {height:auto;min-height:40px;white-space:normal;text-align:center;line-height:1.3;padding:8px 12px;}

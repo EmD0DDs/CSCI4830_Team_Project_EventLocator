@@ -6,6 +6,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'HomePage/css/home.css' %}">
+<link rel="stylesheet" href="{% static 'HomePage/css/event_details.css' %}">
 
 <main class="home-page" aria-label="EventLocator home page">
   <section class="home-banner" aria-labelledby="home-title" data-image-folder="{% static 'HomePage/images/slides/' %}">
@@ -40,33 +41,32 @@
       <h2 id="upcoming-title">Upcoming Events</h2>
       <span class="accent-line" aria-hidden="true"></span>
     </div>
-    {# Upcoming events from the PredictHQ API (see views.upcoming_events); sample cards if the API gives nothing. Bookmarks are not saved yet. #}
     {% if is_demo %}
     <p class="no-events-message">Live events are unavailable right now, so these are sample events.</p>
     {% endif %}
-    <div class="event-list">
+    {% if messages %}
+    <div aria-live="polite">
+      {% for message in messages %}{% if message.message == "Event bookmarked." or message.message == "Bookmark removed." %}{% else %}<p class="no-events-message" role="status">{{ message }}</p>{% endif %}{% endfor %}
+    </div>
+    {% endif %}
+    <div class="event-list" id="upcoming-event-list">
       {% for event in events %}
-      <article class="event-card" data-category="{{ event.category }}" aria-label="{{ event.title }}">
-        <div class="event-image">
-          <img src="{% static event.image %}" alt="{{ event.alt|default:'' }}">
-          {% if event.start %}<span class="event-date">{{ event.start|date:"M j" }}</span>{% endif %}
-          <span class="bookmark-icon" aria-hidden="true"><img src="{% static 'HomePage/images/bookmark.png' %}" alt=""></span>
-        </div>
-        <div class="event-details">
-          <h3>{{ event.title }}</h3>
-          <p>{{ event.place }}</p>
-          {% if event.show_time %}<p>{{ event.start|date:"M j, Y · g:i A" }}</p>{% elif event.start %}<p>{{ event.start|date:"M j, Y" }}</p>{% endif %}
-          {% if event.attendance %}<p>Expected attendance: {{ event.attendance }}</p>{% endif %}
-          <span class="category-label {{ event.label_class }}">{{ event.category }}</span>
-        </div>
-      </article>
+      {% include 'home-event-card.html' with dialog_prefix='home-details-' %}
       {% endfor %}
     </div>
 
     <p class="no-events-message" id="filter-message" hidden></p>
+    <div class="upcoming-pagination" id="upcoming-pagination" hidden>
+      <button type="button" class="upcoming-arrow" id="upcoming-prev" aria-label="Previous events" aria-controls="upcoming-event-list">&#8249;</button>
+      <div class="upcoming-dots" id="upcoming-dots" aria-label="Event pages"></div>
+      <button type="button" class="upcoming-arrow" id="upcoming-next" aria-label="Next events" aria-controls="upcoming-event-list">&#8250;</button>
+      <span id="upcoming-page-status" class="visually-hidden" aria-live="polite"></span>
+    </div>
+    <div class="home-all-events" id="upcoming-all-events"><a href="{% url 'view_events' %}">View all events</a></div>
   </section>
 </main>
 <script src="{% static 'HomePage/js/home_page.js' %}" defer></script>
 <script src="{% static 'HomePage/js/slideshow-manifest.js' %}"></script>
 <script defer src="{% static 'HomePage/js/home.js' %}"></script>
+<script src="{% static 'HomePage/js/event_details.js' %}" defer></script>
 {% endblock %}
