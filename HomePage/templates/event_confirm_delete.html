@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Delete {{ event.name }} | Event Locator{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'HomePage/css/view_events.css' %}">
+{% endblock %}
+{% block content %}
+<main class="events-page">
+  <section class="events-detail">
+    <article class="events-filter-panel">
+      <h1>Delete &ldquo;{{ event.name }}&rdquo;?</h1>
+      <p>This cannot be undone and will also remove everyone's bookmarks of this event.</p>
+      <form method="post" class="d-flex flex-wrap gap-2">
+        {% csrf_token %}
+        <button class="btn btn-danger" type="submit">Delete event</button>
+        <a class="events-button events-button-secondary" href="{% url 'event_detail' event.pk %}">Cancel</a>
+      </form>
+    </article>
+  </section>
+</main>
+{% endblock %}
