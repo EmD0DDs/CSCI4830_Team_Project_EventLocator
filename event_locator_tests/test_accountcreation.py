@@ -21,7 +21,6 @@ class TestAccountcreation():
   def test_accountcreation(self):
     self.driver.get("https://events.ryacs.com/login/")
     self.driver.set_window_size(1300, 1200)
-    self.driver.find_element(By.ID, "id_password").send_keys("-KF2]fw&PA}}~D=")
     time.sleep(2)
     self.driver.find_element(By.ID, "signUp").click()
     time.sleep(2)
