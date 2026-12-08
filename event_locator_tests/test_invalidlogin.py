@@ -20,13 +20,14 @@ class TestInvalidlogin():
   
   def test_invalidlogin(self):
     self.driver.get("https://events.ryacs.com/login/")
-    self.driver.set_window_size(550, 692)
-    self.driver.find_element(By.ID, "id_password").send_keys("-KF2]fw&PA}}~D=")
+    self.driver.set_window_size(1300, 1200)
     self.driver.find_element(By.CSS_SELECTOR, "p:nth-child(2) > #id_username").click()
     self.driver.find_element(By.CSS_SELECTOR, "p:nth-child(2) > #id_username").send_keys("wronguser")
+    time.sleep(2)
     self.driver.find_element(By.ID, "id_password").click()
     self.driver.find_element(By.ID, "id_password").send_keys("wrongpassword")
+    time.sleep(2)
     self.driver.find_element(By.NAME, "login_submit").click()
-    self.driver.find_element(By.ID, "id_password").send_keys("-KF2]fw&PA}}~D=")
+    time.sleep(2)
     self.driver.close()
   
